@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /users/{userId}/stats
+    // Document ID: current
+    // Fields:
+    //   - totalPoints: number (required)
+    //   - level: number (required)
+    //   - tasksCompleted: number (required)
+    //   - tasksFailed: number (required)
+    //   - streak: number (required)
+    //
+    // Collection: /users/{userId}/tasks
+    // Document ID: randomUUID
+    // Fields:
+    //   - title: string (required, 1-100 chars)
+    //   - description: string (optional, 0-500 chars)
+    //   - points: number (required, positive)
+    //   - penalty: number (required, positive)
+    //   - status: string (required, enum: pending, completed, failed)
+    //   - createdAt: number (required)
+    //   - dueDate: string (optional)
+    //   - uid: string (required, matches owner)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidUserStats(data) {
+      return hasOnlyAllowedFields(['totalPoints', 'level', 'tasksCompleted', 'tasksFailed', 'streak']) &&
+             data.totalPoints is number && data.totalPoints >= 0 &&
+             data.level is number && data.level >= 1 &&
+             data.tasksCompleted is number && data.tasksCompleted >= 0 &&
+             data.tasksFailed is number && data.tasksFailed >= 0 &&
+             data.streak is number && data.streak >= 0;
+    }
+
+    function isValidTask(data) {
+      return hasRequiredFields(['title', 'points', 'penalty', 'status', 'createdAt', 'uid']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             data.points is number && data.points >= 0 &&
+             data.penalty is number && data.penalty >= 0 &&
+             data.status in ['pending', 'completed', 'failed'] &&
+             data.createdAt is number &&
+             data.uid == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      match /stats/{docId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidUserStats(request.resource.data);
+      }
+      
+      match /tasks/{taskId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTask(request.resource.data);
+        allow update: if isOwner(userId) && isValidTask(request.resource.data) && 
+                      request.resource.data.createdAt == resource.data.createdAt &&
+                      request.resource.data.uid == resource.data.uid;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(userId) && 
+                            request.resource.data.totalPoints is number &&
+                            request.resource.data.level is number;
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

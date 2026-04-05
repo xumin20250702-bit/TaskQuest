@@ -1,0 +1,5 @@
+{
+  "name": "TaskQuest: 积分任务管理",
+  "description": "一个带有积分奖励与惩罚机制的任务管理工具，帮助你通过游戏化方式提高效率。",
+  "requestFramePermissions": []
+}

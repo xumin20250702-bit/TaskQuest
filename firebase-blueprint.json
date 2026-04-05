@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "UserStats": {
+      "title": "User Stats",
+      "description": "Global statistics for a user",
+      "type": "object",
+      "properties": {
+        "totalPoints": { "type": "number", "description": "Total points accumulated" },
+        "level": { "type": "number", "description": "Current level" },
+        "tasksCompleted": { "type": "number", "description": "Total tasks completed" },
+        "tasksFailed": { "type": "number", "description": "Total tasks failed" },
+        "streak": { "type": "number", "description": "Current streak" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["totalPoints", "level", "tasksCompleted", "tasksFailed", "streak"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A single task in the system",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Task title" },
+        "description": { "type": "string", "description": "Task description" },
+        "points": { "type": "number", "description": "Points awarded on completion" },
+        "penalty": { "type": "number", "description": "Points deducted on failure" },
+        "status": { "type": "string", "enum": ["pending", "completed", "failed"], "description": "Task status" },
+        "createdAt": { "type": "number", "description": "Creation timestamp" },
+        "dueDate": { "type": "string", "description": "Optional due date" },
+        "uid": { "type": "string", "description": "Owner's user ID" }
+      },
+      "required": ["title", "points", "penalty", "status", "createdAt", "uid"]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "Public profile and score for the leaderboard",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "totalPoints": { "type": "number" },
+        "level": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["displayName", "totalPoints", "level", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/stats/current": {
+      "schema": "UserStats",
+      "description": "The current stats for a specific user"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Tasks belonging to a specific user"
+    },
+    "/leaderboard/{userId}": {
+      "schema": "LeaderboardEntry",
+      "description": "Public leaderboard data"
+    }
+  }
+}
